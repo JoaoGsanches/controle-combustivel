@@ -1,0 +1,165 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Controle de Combustível</title>
+<meta name="claude:search" content="Controle de Diesel S500 com login: abastecimentos de tratores, reposição do tanque, veículos e o estoque, com gráficos e exportação em PDF e Excel.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{color-scheme:dark;--bg:#1b1c1e;--card:#252629;--top:#141517;--tx:#f4f4f2;--mu:#a5a9b0;--ln:#3a3c41;--ac:#e05014;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+[hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 Geist,system-ui,sans-serif}
+header{background:var(--top);display:flex;gap:18px;align-items:center;padding:18px}header b{margin-right:auto;font-size:18px}header b:before{content:"";display:inline-block;width:18px;height:13px;border-radius:5px;margin-right:9px;background:linear-gradient(#d5d6da 50%,var(--ac) 50%)}
+header button,.lk{background:none;border:0;color:var(--tx);text-decoration:underline;text-underline-offset:4px;padding:6px 2px}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;background:var(--top);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
+nav button{flex:1;max-width:180px;background:none;border:0;border-top:3px solid transparent;color:var(--mu);padding:16px 4px;font-weight:600}nav button.on{border-color:var(--ac);color:var(--tx)}
+main{max-width:640px;margin:auto;padding:18px 16px 90px}h1{font-size:28px;margin:0 0 14px;margin-right:auto}h2{font-size:18px;margin:0 0 12px}
+.tp,.at{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 14px}.tp h1{margin-bottom:0}
+.c{background:var(--card);border-radius:10px;padding:16px;margin-bottom:22px;min-width:0}.g{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));margin-bottom:14px}form.g{margin:0;align-items:end}
+.n{font-size:48px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}.n small{font-size:18px}.m{color:var(--mu);font-size:14px}
+.al{border:2px solid var(--ac);border-radius:8px;padding:10px;margin-bottom:14px;font-weight:600}
+input,select{font:inherit;width:100%;height:46px;padding:8px 12px;border:1px solid var(--ln);border-radius:7px;background:var(--card);color:var(--tx)}label{font-size:13px;color:var(--mu);display:flex;flex-direction:column;gap:5px}
+button{font:inherit;cursor:pointer}.b,.s{min-height:44px;border-radius:7px;padding:8px 16px;font-weight:600;border:1px solid var(--ln);background:var(--card);color:var(--tx)}.b{background:var(--tx);color:var(--top);border-color:var(--tx)}td .s{min-height:30px;padding:2px 10px}
+.sc{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:14px 8px;border-bottom:1px solid var(--ln);text-align:left;white-space:nowrap}th{color:var(--mu)}.nr th+th,.nr td+td{text-align:right}.mv th:nth-child(n+3),.mv td:nth-child(n+3){text-align:right}
+.it{display:grid;grid-template-columns:110px 1fr;gap:6px 8px;padding:14px 0;border-bottom:1px solid var(--ln)}.it dt{color:var(--mu)}.it dd{margin:0;overflow-wrap:anywhere}
+.br{display:flex;align-items:center;gap:12px;margin:14px 0}.br span{width:110px;flex:none;color:var(--mu);font-size:13px}.br i{height:36px;background:var(--ac);border-radius:4px}
+.gau{height:24px;background:var(--ln);position:relative;margin-top:30px;border-radius:3px}.gau i{position:absolute;left:0;top:0;bottom:0;background:var(--ac)}.gau u{position:absolute;top:-6px;bottom:-6px;width:2px;background:#fff;text-decoration:none}.gau u span{position:absolute;bottom:100%;left:4px;white-space:nowrap;font-size:12px;font-weight:700}.esc{display:flex;justify-content:space-between;color:var(--mu);font-size:12px;margin-top:8px}
+svg{width:100%;height:auto;margin-top:10px}svg text{fill:var(--tx);font-size:13px;font-weight:600}
+#msg{position:fixed;left:50%;transform:translateX(-50%);bottom:80px;background:var(--tx);color:var(--top);padding:10px 16px;border-radius:8px;display:none;width:max-content;max-width:90%;z-index:9}
+</style></head><body><header id="top" hidden></header><nav id="nav" hidden></nav><main id="main">Carregando dados…</main><div id="msg" role="status"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const S='Diesel S500',F=[S],PG=['Início','Registros','Consulta rápida','Tanque','Veículos','Relatório','Configurações','Usuários'];
+const D={veiculos:[],compras:[],abast:[],log:[],config:[],usuarios:[]};
+const IC=['🏠','⛽','🔎','🛢️','🚜','📊','⚙️','👤'];let me=null,pg=1,abre='',lim=15,ed=null,flt={};
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const L=n=>(+n||0).toLocaleString('pt-BR',{maximumFractionDigits:2})+' L',R=n=>(+n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const dt=s=>s?s.slice(0,10).split('-').reverse().join('/')+(s.length>10?' '+s.slice(11,16):''):'';
+const now=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,16)};
+const sum=(a,k='litros')=>a.reduce((t,x)=>t+(+x[k]||0),0);
+const cfg=f=>D.config.find(c=>c.id===key(f))||{inicial:0,cap:0,min:400};
+const key=f=>f.replace(/\s/g,'_');
+const veic=id=>D.veiculos.find(v=>v.id===id)||{nome:'?',placa:''};
+const rot=id=>veic(id).placa||veic(id).nome;
+function toast(t){$('msg').textContent=t;$('msg').style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>$('msg').style.display='none',5000)}
+
+const movs=(f,c=D.compras,a=D.abast)=>[...c.filter(x=>x.comb===f).map(x=>({d:x.data,q:+x.litros,o:'Entrada'+(x.nota?' '+x.nota:''),t:'Reposição do tanque'})),...a.filter(x=>x.comb===f).map(x=>({d:x.data,q:-x.litros,o:rot(x.veiculo),t:'Abastecimento'}))].sort((x,y)=>x.d.localeCompare(y.d));
+const saldo=f=>+(+cfg(f).inicial+movs(f).reduce((t,m)=>t+m.q,0)).toFixed(2);
+// confere todo o histórico em ordem de data: nunca negativo nem acima da capacidade
+function valida(f,compras,abast,c=cfg(f)){let s=+c.inicial;if(s<0||s>+c.cap)return 'Estoque inicial deve ficar entre 0 e a capacidade do tanque.';
+ for(const m of movs(f,compras,abast)){s=+(s+m.q).toFixed(2);if(s<0)return `Estoque de ${f} insuficiente em ${dt(m.d)}: faltariam ${L(-s)}.`;if(s>+c.cap)return `A capacidade do tanque de ${f} seria ultrapassada em ${dt(m.d)}. Ajuste em Configurações ou corrija a quantidade.`}}
+
+const SB=window.supabase.createClient('https://hzdebfromfbchiqblews.supabase.co','sb_publishable_TBrtDNYMItAFPOsoAZoMyg_2JDYza16');
+const TAB={veiculos:'veiculos',abast:'abastecimentos',compras:'reposicoes',config:'tanque',usuarios:'perfis',log:'log'};
+const COLS={veiculos:['id','nome','tipo','placa','modelo','status'],abast:['id','data','veiculo_id','motorista','litros','km','obs','comb','por'],compras:['id','data','litros','nota','obs','por'],config:['cap','inicial','min'],usuarios:['nome','papel','ativo'],log:['id','data','acao','det','por']};
+let uidAtual=null;
+const local_=s=>{const d=new Date(s);return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,16)};
+function doBanco(col,r){const o={...r};if(o.data)o.data=local_(o.data);if(col==='abast'){o.veiculo=o.veiculo_id;o.km??='';o.obs??=''}if(col==='compras'){o.comb=S;o.nota??='';o.obs??=''}if(col==='veiculos'){o.placa??='';o.modelo??=''}return o}
+function paraBanco(col,o){const r={...o};if(col==='abast')r.veiculo_id=r.veiculo;if(r.data)r.data=new Date(r.data).toISOString();if(r.km==='')r.km=null;return Object.fromEntries(COLS[col].filter(k=>r[k]!==undefined).map(k=>[k,r[k]]))}
+async function ler(col){const tudo=[];for(let i=0;;i+=1000){let q=SB.from(TAB[col]).select('*');q=col==='log'?q.order('data',{ascending:false}).range(0,99):q.order('id').range(i,i+999);const{data,error}=await q;if(error)throw error;tudo.push(...data.map(r=>doBanco(col,r)));if(col==='log'||data.length<1000)return tudo}}
+async function carregar(){const cols=Object.keys(TAB),res=await Promise.all(cols.map(ler));cols.forEach((c,i)=>D[c]=res[i])}
+// tanque e perfis só aceitam alteração (não criação) pelas regras de acesso
+async function put(col,o){const linha=paraBanco(col,o),{data,error}=col==='config'||col==='usuarios'?await SB.from(TAB[col]).update(linha).eq('id',o.id).select():await SB.from(TAB[col]).upsert(linha).select();if(error||!data.length)throw error||new Error('sem permissão');const i=D[col].findIndex(x=>x.id===o.id);i<0?D[col].push(o):D[col][i]=o}
+async function del(col,id){const{data,error}=await SB.from(TAB[col]).delete().eq('id',id).select();if(error||!data.length)throw error||new Error('sem permissão');D[col]=D[col].filter(x=>x.id!==id)}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const desc=o=>Object.entries(o).filter(([k,v])=>!['id','veiculo_id'].includes(k)&&v!==''&&v!=null).map(([k,v])=>k+': '+(k==='veiculo'?rot(v):v)).join('; ');
+const audit=(acao,det)=>put('log',{id:uid(),data:now(),acao,det,por:me?.nome||''}).catch(()=>toast('Salvo, mas o histórico de alterações não foi gravado.'));
+const campo=(n,l,t='text')=>`<label>${l} *<input name="${n}" type="${t}" required></label>`;
+function tela(){$('nav').hidden=true;$('top').hidden=true;$('main').innerHTML=`<div class="c" style="max-width:360px;margin:8vh auto"><h1>Entrar</h1><form data-auth>${campo('email','E-mail','email')}${campo('senha','Senha','password')}<p><button class="b">Entrar</button></p></form><p class="m">O acesso é criado pelo administrador.</p></div>`}
+async function entrar(userId){uidAtual=userId;await carregar();if(!D.usuarios.some(u=>u.id===userId&&u.ativo)){await SB.auth.signOut();uidAtual=null;tela();return toast('Acesso desativado ou sem perfil. Fale com o administrador.')}pg=1;draw()}
+async function auth(o){const{data,error}=await SB.auth.signInWithPassword({email:o.email,password:o.senha});if(error)throw 'Não foi possível entrar. Confira o e-mail e a senha.';await entrar(data.user.id)}
+
+// campos: [nome, rótulo, tipo ou opções, obrigatório]
+const form=(campos,v)=>`<form id="f" class="g">${campos.map(([n,r,t,q])=>`<label>${r}${q?' *':''}${Array.isArray(t)?`<select name="${n}" ${q?'required':''}><option value="">Selecione</option>${t.map(o=>{const[a,b]=Array.isArray(o)?o:[o,o];return`<option value="${esc(a)}" ${v[n]==a?'selected':''}>${esc(b)}</option>`}).join('')}</select>`:`<input name="${n}" type="${t}" ${t==='number'?'step="0.01" min="0"':''} value="${esc(v[n])}" ${q?'required':''}>`}</label>`).join('')}<div><button class="b">${ed?'Salvar alteração':'Registrar'}</button> ${ed?'<button type="button" class="s" data-a="cancel">Cancelar</button>':''}</div></form>`;
+const tab=(h,rows,vazio='Nenhum registro ainda.')=>rows.length?`<div class="sc"><table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</table></div>`:`<p class="m">${vazio}</p>`;
+const acts=(c,id,x=true)=>`<button class="s" data-a="edit" data-id="${id}">Editar</button> ${x?`<button class="s" data-a="del" data-c="${c}" data-id="${id}">Excluir</button>`:''}`;
+const card=(t,n)=>`<div class="c"><div class="m">${t}</div><div class="n">${n}</div></div>`;
+const box=(t,h)=>`<div class="c"><h2>${t}</h2>${h}</div>`;
+const bars=o=>{const e=Object.entries(o),m=Math.max(1,...e.map(x=>x[1]));return e.length?e.map(([k,v])=>`<div class="bar"><span title="${esc(k)}">${esc(k)}</span><i style="width:${v/m*50}%"></i>${L(v)}</div>`).join(''):'<p class="m">Sem dados no período.</p>'};
+const group=(a,fn)=>a.reduce((o,x)=>{const k=fn(x);o[k]=(o[k]||0)+ +x.litros;return o},{});
+const alertas=()=>F.filter(f=>+cfg(f).cap&&saldo(f)<=+cfg(f).min).map(f=>`<div class="al" role="alert">Estoque baixo de ${f}: ${L(saldo(f))} (mínimo ${L(cfg(f).min)})</div>`).join('');
+const ativos=()=>F.filter(f=>+cfg(f).cap||movs(f).length);
+
+function filtros(){const y=[...new Set([...D.abast,...D.compras].map(x=>x.data.slice(0,4)).concat(now().slice(0,4)))].sort().reverse();
+ const sel=(n,r,o)=>`<label>${r}<select data-f="${n}"><option value="">Todos</option>${o.map(([a,b])=>`<option value="${a}" ${flt[n]===a?'selected':''}>${b}</option>`).join('')}</select></label>`;
+ return `<div class="g">${sel('ano','Ano',y.map(a=>[a,a]))}${sel('mes','Mês','jan fev mar abr mai jun jul ago set out nov dez'.split(' ').map((m,i)=>[String(i+1).padStart(2,'0'),m]))}<label>De<input type="date" data-f="de" value="${flt.de||''}"></label><label>Até<input type="date" data-f="ate" value="${flt.ate||''}"></label>${pg===2?'':`<label>Veículo, frota ou operador<input data-f="q" value="${esc(flt.q)}"></label>`}</div>`}
+const per=x=>{const d=x.data.slice(0,10);return(!flt.ano||d.slice(0,4)===flt.ano)&&(!flt.mes||d.slice(5,7)===flt.mes)&&(!flt.de||d>=flt.de)&&(!flt.ate||d<=flt.ate)};
+const fa=()=>D.abast.filter(x=>{const v=veic(x.veiculo);return per(x)&&(!flt.q||`${v.nome} ${v.placa} ${x.motorista}`.toLowerCase().includes(flt.q.toLowerCase()))}).sort((a,b)=>b.data.localeCompare(a.data));
+const fr=()=>{const m=flt.m||now().slice(0,7);return D.abast.filter(x=>x.data.startsWith(m)&&(!flt.v||x.veiculo===flt.v)).sort((a,b)=>b.data.localeCompare(a.data))};
+const num=n=>(+n||0).toLocaleString('pt-BR',{maximumFractionDigits:2});
+const item=(l,c,id)=>`<dl class="it">${l.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}<dt></dt><dd><button class="lk" data-a="del" data-c="${c}" data-id="${id}">Estornar</button> <button class="lk" data-a="edit" data-id="${id}">Editar</button></dd></dl>`;
+const semanas=m=>{const n=new Date(Date.UTC(+m.slice(0,4),+m.slice(5,7),0)).getUTCDate(),w=[];for(let d=1;d<=n;){const f=Math.min(n,d+6-(new Date(m+'-'+String(d).padStart(2,'0')+'T12:00Z').getUTCDay()+6)%7);w.push([d,f]);d=f+1}return w};
+const HA=['Data','Veículo','Placa/frota','Operador','Combustível','Litros','Horímetro/km','Observações'];
+const la=x=>[dt(x.data),veic(x.veiculo).nome,veic(x.veiculo).placa,x.motorista,x.comb,+x.litros,x.km||'',x.obs||''];
+const tA=(a,edit)=>tab(edit?[...HA,'']:HA,a.map(x=>{const r=la(x).map(esc);r[2]=`<button class="s" data-a="hist" data-id="${esc(rot(x.veiculo))}">${r[2]||'Ver'}</button>`;return edit?[...r,acts('abast',x.id)]:r}));
+
+const V=[null,
+()=>{const c=cfg(S),s=saldo(S),P=flt.per||'30',h=now().slice(0,10),d=new Date(h+'T12:00Z');d.setUTCDate(d.getUTCDate()-(P==='7'?6:29));const ini=d.toISOString().slice(0,10),q=(flt.q||'').toLowerCase();
+ const a=D.abast.filter(x=>{const k=x.data.slice(0,10),v=veic(x.veiculo);return(P==='tudo'||(P==='hoje'?k===h:P==='ano'?k.startsWith(h.slice(0,4)):k>=ini))&&`${v.placa} ${v.nome} ${v.modelo||''} ${x.motorista}`.toLowerCase().includes(q)}).sort((x,y)=>y.data.localeCompare(x.data));
+ const pct=n=>c.cap?Math.max(0,Math.min(100,n/c.cap*100)):0,at=D.veiculos.filter(v=>v.status==='Ativo'||v.id===ed?.veiculo);
+ return `<h1>Abastecimentos</h1><p class="at"><button class="b" data-a="abre" data-id="novo">Novo abastecimento</button></p>`+(abre==='novo'||ed?box(ed?'Editar abastecimento':'Novo abastecimento',at.length?form([['data','Data e hora','datetime-local',1],['veiculo','Trator ou veículo',at.map(v=>[v.id,v.nome+(v.placa?' – '+v.placa:'')]),1],['motorista','Operador','text',1],['litros','Litros de Diesel S500','number',1],['km','Horímetro (h) ou km','number'],['obs','Observações','text']],ed||{data:now(),motorista:me.nome}):'<p>Cadastre um veículo ativo primeiro, na aba Veículos.</p>'):'')
+ +`<div class="c"><span class="n">${num(s)}<small>L</small></span> <span class="m">${+c.cap?`restantes de ${num(c.cap)} L (${pct(s).toFixed(0)}%), ${S}`:'Configure o tanque na aba Tanque.'}</span>${+c.cap?`<div class="gau"><i style="width:${pct(s)}%"></i><u style="left:${pct(c.min)}%"><span>aviso em ${num(c.min)} L</span></u></div><div class="esc">${[0,1,2,3,4,5].map(i=>`<span>${num(Math.round(c.cap*i/5))}</span>`).join('')}</div>`:''}</div>`
+ +`<div class="c"><input data-f="q" aria-label="Buscar" placeholder="Buscar por placa, modelo ou operador" value="${esc(flt.q)}"><p><select data-f="per" aria-label="Período">${[['hoje','Hoje'],['7','Últimos 7 dias'],['30','Últimos 30 dias'],['ano','Este ano'],['tudo','Tudo']].map(([k,t])=>`<option value="${k}" ${P===k?'selected':''}>${t}</option>`).join('')}</select></p>${a.slice(0,lim).map(x=>{const v=veic(x.veiculo);return item([['Data',dt(x.data)],[v.placa?'Placa':'Trator',`<b>${esc(v.placa||v.nome)}</b>`],['Modelo',esc(v.modelo||v.nome)],['Litros',L(x.litros)],['Horímetro/km',x.km?num(x.km):'–'],['Operador',esc(x.motorista)]],'abast',x.id)}).join('')||'<p class="m">Nenhum abastecimento no período.</p>'}<p class="at" style="margin:14px 0 0"><span style="margin-right:auto"><b>${L(sum(a))}</b> <span class="m">em ${a.length} abastecimentos</span></span>${a.length>lim?'<button class="s" data-a="mais">Mostrar mais</button>':''}</p></div>`},
+null,
+()=>{const c=cfg(S),s=saldo(S),cap=+c.cap,y=n=>190-(cap?Math.max(0,Math.min(1,n/cap)):0)*155;let t=+c.inicial;const h=movs(S).map(m=>{t+=m.q;return[dt(m.d).replace(/\/\d{4}/,''),`<b>${esc(m.o)}</b>`,(m.q>0?'+':'−')+num(Math.abs(m.q)),num(t)]}).reverse().slice(0,9),adm=me.papel==='Administrador';
+ const svg=`<svg viewBox="0 0 400 240" role="img" aria-label="Tanque com ${num(s)} litros"><defs><clipPath id="tq"><rect x="12" y="35" width="300" height="155" rx="48"/></clipPath></defs><rect x="138" y="14" width="48" height="8" rx="3" fill="#56585e"/><rect x="142" y="22" width="40" height="14" fill="#75777d"/><path d="M58 185h34l8 40H48zM232 185h34l12 40h-56z" fill="#55575d"/><g clip-path="url(#tq)"><rect x="12" y="35" width="300" height="155" fill="#d5d6da"/><rect x="12" y="46" width="300" height="15" fill="#fff" opacity=".6"/><rect x="12" y="${y(s)}" width="300" height="${190-y(s)}" fill="#e05014"/><rect x="12" y="166" width="300" height="24" opacity=".15"/><path d="M95 35v155M229 35v155" stroke="#000" opacity=".15" stroke-width="2"/></g>${cap?`<path d="M12 ${y(c.min)}H312" stroke="#141517" stroke-width="2" stroke-dasharray="6 4"/><text x="162" y="${y(c.min)-6}" text-anchor="middle" style="fill:#141517">aviso em ${num(c.min)} L</text><path d="M338 35v155" stroke="#ccc" stroke-width="2"/>${[0,1,2,3,4,5].map(i=>{const v=Math.round(cap*i/5);return`<path d="M338 ${y(v)}h12" stroke="#ccc" stroke-width="2"/><text x="355" y="${y(v)+4}">${num(v)}</text>`}).join('')}<path d="M320 ${y(s)-7}l13 7-13 7z" fill="#e05014"/>`:''}</svg>`;
+ return `<div class="tp"><h1>Tanque</h1>${adm?'<button class="s" data-a="abre" data-id="config">Configurar</button>':''}<button class="b" data-a="abre" data-id="entrada">Registrar entrada</button></div>`+alertas()
+ +(adm&&abre==='config'?box('Configurar tanque',`<form class="g" data-cfg="${S}">${[['cap','Capacidade (L)'],['inicial','Estoque inicial (L)'],['min','Aviso de nível baixo (L)']].map(([n,r])=>`<label>${r}<input name="${n}" type="number" step="0.01" min="0" required value="${c[n]}"></label>`).join('')}<div><button class="b">Salvar</button></div></form>`):'')
+ +(abre==='entrada'||ed?box(ed?'Editar entrada':'Registrar entrada',form([['data','Data e hora','datetime-local',1],['litros','Litros de Diesel S500','number',1],['nota','Nota','text'],['obs','Observações','text']],ed||{data:now()})):'')
+ +`<div class="c"><span class="n">${num(s)}<small>L</small></span> <span class="m">${cap?`restantes de ${num(cap)} L (${(s/cap*100).toFixed(0)}%), ${S}`:'Toque em Configurar para informar a capacidade.'}</span>${svg}</div>`
+ +box('Últimas movimentações',`<div class="mv">${tab(['Data','Origem','Litros','Saldo'],h)}</div>`)
+ +box('Entradas de combustível',[...D.compras].sort((a,b)=>b.data.localeCompare(a.data)).map(x=>item([['Data',dt(x.data)],['Nota',esc(x.nota)||'–'],['Usuário',esc(x.por)||'–'],['Litros',L(x.litros)]],'compras',x.id)).join('')||'<p class="m">Nenhuma entrada ainda.</p>')},
+()=>'<h1>Veículos</h1>'+box(ed?'Editar veículo':'Novo veículo',form([['nome','Identificação','text',1],['tipo','Tipo',['Trator','Caminhão','Máquina','Veículo'],1],['placa','Placa ou nº de frota (opcional)','text'],['modelo','Modelo (opcional)','text'],['status','Status',['Ativo','Inativo'],1]],ed||{status:'Ativo',tipo:'Trator'}))+box('Frota',tab(['Identificação','Tipo','Placa/frota','Modelo','Status','Total recebido',''],D.veiculos.map(v=>[esc(v.nome),esc(v.tipo),`<button class="s" data-a="hist" data-id="${esc(v.placa||v.nome)}">${esc(v.placa)||'Ver'}</button>`,esc(v.modelo),v.status,L(sum(D.abast.filter(x=>x.veiculo===v.id))),acts('veiculos',v.id,false)]))),
+()=>{const m=flt.m||now().slice(0,7),nm=k=>new Date(k+'-15T12:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'}),ab=new Date(m+'-15T12:00').toLocaleDateString('pt-BR',{month:'short'}).replace('.',''),a=fr(),W=semanas(m);
+ const meses=[...new Set([now().slice(0,7),...D.abast.map(x=>x.data.slice(0,7))])].sort().reverse(),tot=a=>W.map(([i,f])=>sum(a.filter(x=>{const d=+x.data.slice(8,10);return d>=i&&d<=f}))),w=tot(a),max=Math.max(1,...w);
+ const por=Object.entries(group(a,x=>x.veiculo)).sort((x,y)=>y[1]-x[1]),chip=(id,t)=>`<button class="${(flt.v||'')===id?'b':'s'}" data-a="chip" data-id="${id}" aria-pressed="${(flt.v||'')===id}">${t}</button>`;
+ return `<h1>Relatório geral</h1><div class="at"><select data-f="m" aria-label="Mês" style="flex:1;width:auto">${meses.map(k=>`<option value="${k}" ${k===m?'selected':''}>${nm(k)}</option>`).join('')}</select><button class="b" data-a="pdf">Gerar PDF</button></div><div class="at">${chip('','Todos')}${D.veiculos.map(v=>chip(v.id,esc(v.placa||v.nome))).join('')}</div>`
+ +box('Litros por semana',W.map(([i,f],k)=>`<div class="br"><span>${i} a ${f} de ${ab}</span><i style="width:${w[k]/max*50}%"></i><b>${L(w[k])}</b></div>`).join(''))
+ +box('Total abastecido em '+nm(m),`<p class="n">${num(sum(a))}<small>L</small></p><p>${a.length} abastecimentos em ${por.length} veículos, média de ${L(a.length?Math.round(sum(a)/a.length):0)} cada.</p>${por.length?`<p>Maior uso: <b>${esc(rot(por[0][0]))}</b>, com ${L(por[0][1])}.</p>`:''}`)
+ +box('Uso semanal por veículo, em litros',`<p class="at"><button class="s" data-a="copiar">Copiar para planilha</button><button class="s" data-a="xls">Exportar Excel</button></p><div class="nr" id="semana">${tab(['Veículo',...W.map(([i,f])=>i+' a '+f),'Total'],por.length?[...por.map(([id,t])=>[`<b>${esc(rot(id))}</b>`,...tot(a.filter(x=>x.veiculo===id)).map(num),`<b>${num(t)}</b>`]),['<b>Total</b>',...w.map(n=>`<b>${num(n)}</b>`),`<b>${num(sum(a))}</b>`]]:[],'Sem abastecimentos no mês.')}</div>`)},
+null,
+()=>'<h1>Usuários</h1>'+box('Convidar pessoa','<p>Crie o acesso no Supabase, em Authentication → Users → Add user → Create new user. Depois recarregue esta página: a pessoa aparece aqui como Operador.</p>')+box('Usuários',tab(['Nome','Perfil','Situação',''],D.usuarios.map(u=>[esc(u.nome),esc(u.papel),u.ativo?'Ativo':'Inativo',u.id===me.id?'Você':`<button class="s" data-a="ativa" data-id="${u.id}">${u.ativo?'Desativar':'Liberar acesso'}</button> <button class="s" data-a="papel" data-id="${u.id}">${u.papel==='Administrador'?'Tornar operador':'Tornar administrador'}</button>`])))+box('Controle de alterações',tab(['Quando','Usuário','Ação','Detalhes'],[...D.log].sort((a,b)=>b.data.localeCompare(a.data)).slice(0,100).map(l=>[dt(l.data),esc(l.por),esc(l.acao),esc(l.det)])))
+];
+function draw(){me=D.usuarios.find(u=>u.id===uidAtual&&u.ativo)||null;if(!me)return tela();
+ const adm=me.papel==='Administrador';if(!adm&&pg>5)pg=1;$('nav').hidden=false;$('top').hidden=false;
+ $('top').innerHTML=`<b>Abastecimento</b>${adm?'<button data-p="7">Usuários</button>':''}<button data-a="sair">Sair</button>`;
+ $('nav').innerHTML=[[1,'Registros'],[4,'Veículos'],[3,'Tanque'],[5,'Relatório']].map(([i,t])=>`<button data-p="${i}" class="${i===pg?'on':''}">${t}</button>`).join('');
+ $('main').innerHTML=V[pg]()}
+
+document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target,o=Object.fromEntries([...new FormData(f)].map(([k,v])=>[k,v.trim()]));
+ if(f.querySelector('[required]')&&[...f.querySelectorAll('[required]')].some(i=>!i.value.trim()))return toast('Preencha os campos obrigatórios.');
+ const btn=f.querySelector('.b');btn.disabled=true;
+ if('auth' in f.dataset){try{await auth(o)}catch(x){toast(typeof x==='string'?x:'Sem conexão com o banco de dados.')}finally{btn.disabled=false}return}
+ try{await carregar();if(f.dataset.cfg){const t=f.dataset.cfg,c={id:key(t),inicial:+o.inicial,cap:+o.cap,min:+o.min};const er=c.min>c.cap?'O limite mínimo não pode passar da capacidade.':valida(t,D.compras,D.abast,c);if(er)return toast(er);await put('config',c);await audit('Configuração de '+t,desc(c));document.activeElement.blur();abre='';draw();toast('Tanque salvo.')}
+ else{const col={1:'abast',3:'compras',4:'veiculos'}[pg],n={...o,id:ed?.id||uid()},old=ed;if(col!=='veiculos'){n.comb=S;n.por=old?.por||me.nome}
+  if(col==='veiculos'){n.placa=n.placa.toUpperCase();if(D.veiculos.some(v=>n.placa&&v.id!==n.id&&v.placa===n.placa))return toast('Essa placa já está cadastrada.')}
+  else{n.litros=+n.litros;if(!(n.litros>0))return toast('A quantidade precisa ser maior que zero.');if(!+cfg(n.comb).cap)return toast(`Defina o tanque de ${n.comb} em Configurações.`);
+   if(col==='abast'){const v=veic(n.veiculo);if(!old&&n.litros>saldo(n.comb))return toast('Quantidade maior que o disponível: '+L(saldo(n.comb)))}
+   for(const t of new Set([n.comb,old?.comb].filter(Boolean))){const list=[...D[col].filter(x=>x.id!==n.id),n];const er=valida(t,col==='compras'?list:D.compras,col==='abast'?list:D.abast);if(er)return toast(er)}}
+  await put(col,n);await audit((old?'Edição':'Inclusão')+' em '+col,(old?'antes: '+desc(old)+' | depois: ':'')+desc(n));ed=null;abre='';toast('Registro salvo.');draw()}
+ }catch(x){toast('Não foi possível salvar. Verifique sua permissão e tente de novo.')}finally{btn.disabled=false}});
+
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const{p,a,id,c}=b.dataset;
+ if(p){pg=+p;ed=null;abre='';flt={};lim=15;return draw()}
+ if(a==='abre'){abre=abre===id?'':id;ed=null;return draw()}
+ if(a==='mais'){lim+=15;return draw()}
+ if(a==='chip'){flt.v=id;return draw()}
+ if(a==='copiar'){const t=[...document.querySelectorAll('#semana tr')].map(r=>[...r.cells].map(c=>c.textContent).join('\t')).join('\n');try{await navigator.clipboard.writeText(t);toast('Tabela copiada.')}catch(x){toast('Não foi possível copiar. Use Exportar Excel.')}return}
+ if(a==='sair'){await SB.auth.signOut();uidAtual=me=null;D.usuarios=[];return tela()}
+ if(a==='ativa'||a==='papel'){const u=D.usuarios.find(u=>u.id===id);try{await put('usuarios',a==='ativa'?{...u,ativo:!u.ativo}:{...u,papel:u.papel==='Administrador'?'Operador':'Administrador'});await audit('Usuário alterado',u.nome);draw()}catch(x){toast('Não foi possível salvar.')}}
+ if(a==='per'){flt.per=id;return draw()}
+ if(a==='cancel'){ed=null;abre='';draw()}
+ if(a==='edit'){ed=D[{1:'abast',3:'compras',4:'veiculos'}[pg]||'abast'].find(x=>x.id===id);draw();scrollTo(0,0)}
+ if(a==='hist'){pg=1;flt={q:id,per:'tudo'};ed=null;abre='';draw()}
+ if(a==='del'){if(b.textContent!=='Confirmar estorno'){b.textContent='Confirmar estorno';return}
+  try{await carregar()}catch(x){return toast('Sem conexão com o banco de dados.')}
+  const o=D[c].find(x=>x.id===id);if(!o)return draw();const list=D[c].filter(x=>x.id!==id),er=valida(o.comb,c==='compras'?list:D.compras,c==='abast'?list:D.abast);if(er)return toast(er);
+  try{await del(c,id);await audit('Exclusão em '+c,desc(o));ed=null;draw();toast('Registro excluído.')}catch(x){toast('Não foi possível excluir.')}}
+ if(a==='pdf'||a==='xls'){const rows=fr().map(la);try{let data,filename='abastecimentos.'+(a==='pdf'?'pdf':'xlsx');
+   if(a==='pdf'){const d=new jspdf.jsPDF({orientation:'landscape'});d.text('Relatório de abastecimentos – total '+L(sum(fr())),14,14);d.autoTable({head:[HA],body:rows,startY:20,styles:{fontSize:8}});data=d.output('blob')}
+   else{const w=XLSX.utils.book_new();XLSX.utils.book_append_sheet(w,XLSX.utils.aoa_to_sheet([HA,...rows]),'Abastecimentos');data=new Blob([XLSX.write(w,{type:'array',bookType:'xlsx'})])}
+   const l=document.createElement('a');l.href=URL.createObjectURL(data);l.download=filename;l.click()}catch(x){toast('O arquivo não foi salvo.')}}});
+document.addEventListener('change',e=>{const n=e.target.dataset.f;if(n){flt[n]=e.target.value;draw()}});
+
+// atualiza ao voltar para a tela, sem apagar o que está sendo digitado
+document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&me&&!abre&&!ed){try{await carregar();draw()}catch(e){}}});
+(async()=>{try{const{data}=await SB.auth.getSession();if(data.session)await entrar(data.session.user.id);else tela()}catch(e){tela();toast('Sem conexão com o banco de dados.')}})();
+</script></body></html>
