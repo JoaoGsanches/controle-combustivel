@@ -107,11 +107,11 @@ null,
  +`<div class="c"><span class="n">${num(s)}<small>L</small></span> <span class="m">${cap?`restantes de ${num(cap)} L (${(s/cap*100).toFixed(0)}%), ${S}`:'Toque em Configurar para informar a capacidade.'}</span>${svg}</div>`
  +box('Últimas movimentações',`<div class="mv">${tab(['Data','Origem','Litros','Saldo'],h)}</div>`)
  +box('Entradas de combustível',[...D.compras].sort((a,b)=>b.data.localeCompare(a.data)).map(x=>item([['Data',dt(x.data)],['Nota',esc(x.nota)||'–'],['Usuário',esc(x.por)||'–'],['Litros',L(x.litros)]],'compras',x.id)).join('')||'<p class="m">Nenhuma entrada ainda.</p>')},
-()=>'<h1>Veículos</h1>'+box(ed?'Editar veículo':'Novo veículo',form([['nome','Identificação','text',1],['tipo','Tipo',['Trator','Caminhão','Máquina','Veículo'],1],['placa','Placa ou nº de frota (opcional)','text'],['modelo','Modelo (opcional)','text'],['status','Status',['Ativo','Inativo'],1]],ed||{status:'Ativo',tipo:'Trator'}))+box('Frota',tab(['Identificação','Tipo','Placa/frota','Modelo','Status','Total recebido',''],D.veiculos.map(v=>[esc(v.nome),esc(v.tipo),`<button class="s" data-a="hist" data-id="${esc(v.placa||v.nome)}">${esc(v.placa)||'Ver'}</button>`,esc(v.modelo),v.status,L(sum(D.abast.filter(x=>x.veiculo===v.id))),acts('veiculos',v.id,false)]))),
+()=>'<h1>Veículos</h1>'+box(ed?'Editar veículo':'Novo veículo',form([['nome','Identificação','text',1],['tipo','Tipo',['Trator','Caminhão','Máquina','Veículo'],1],['placa','Placa ou nº de frota (opcional)','text'],['modelo','Modelo (opcional)','text'],['status','Status',['Ativo','Inativo'],1]],ed||{status:'Ativo',tipo:'Trator'}))+box('Frota',tab(['Identificação','Tipo','Placa/frota','Modelo','Status','Total recebido',''],D.veiculos.filter(v=>v.status!=='Excluído').map(v=>[esc(v.nome),esc(v.tipo),`<button class="s" data-a="hist" data-id="${esc(v.placa||v.nome)}">${esc(v.placa)||'Ver'}</button>`,esc(v.modelo),v.status,L(sum(D.abast.filter(x=>x.veiculo===v.id))),acts('veiculos',v.id)+`<button class="s" data-a="delv" data-id="${v.id}">Excluir</button>`]))),
 ()=>{const m=flt.m||now().slice(0,7),nm=k=>new Date(k+'-15T12:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'}),ab=new Date(m+'-15T12:00').toLocaleDateString('pt-BR',{month:'short'}).replace('.',''),a=fr(),W=semanas(m);
  const meses=[...new Set([now().slice(0,7),...D.abast.map(x=>x.data.slice(0,7))])].sort().reverse(),tot=a=>W.map(([i,f])=>sum(a.filter(x=>{const d=+x.data.slice(8,10);return d>=i&&d<=f}))),w=tot(a),max=Math.max(1,...w);
  const por=Object.entries(group(a,x=>x.veiculo)).sort((x,y)=>y[1]-x[1]),chip=(id,t)=>`<button class="${(flt.v||'')===id?'b':'s'}" data-a="chip" data-id="${id}" aria-pressed="${(flt.v||'')===id}">${t}</button>`;
- return `<h1>Relatório geral</h1><div class="at"><select data-f="m" aria-label="Mês" style="flex:1;width:auto">${meses.map(k=>`<option value="${k}" ${k===m?'selected':''}>${nm(k)}</option>`).join('')}</select><button class="b" data-a="pdf">Gerar PDF</button></div><div class="at">${chip('','Todos')}${D.veiculos.map(v=>chip(v.id,esc(v.placa||v.nome))).join('')}</div>`
+ return `<h1>Relatório geral</h1><div class="at"><select data-f="m" aria-label="Mês" style="flex:1;width:auto">${meses.map(k=>`<option value="${k}" ${k===m?'selected':''}>${nm(k)}</option>`).join('')}</select><button class="b" data-a="pdf">Gerar PDF</button></div><div class="at">${chip('','Todos')}${D.veiculos.filter(v=>v.status!=='Excluído').map(v=>chip(v.id,esc(v.placa||v.nome))).join('')}</div>`
  +box('Litros por semana',W.map(([i,f],k)=>`<div class="br"><span>${i} a ${f} de ${ab}</span><i style="width:${w[k]/max*50}%"></i><b>${L(w[k])}</b></div>`).join(''))
  +box('Total abastecido em '+nm(m),`<p class="n">${num(sum(a))}<small>L</small></p><p>${a.length} abastecimentos em ${por.length} veículos, média de ${L(a.length?Math.round(sum(a)/a.length):0)} cada.</p>${por.length?`<p>Maior uso: <b>${esc(rot(por[0][0]))}</b>, com ${L(por[0][1])}.</p>`:''}`)
  +box('Uso semanal por veículo, em litros',`<p class="at"><button class="s" data-a="copiar">Copiar para planilha</button><button class="s" data-a="xls">Exportar Excel</button></p><div class="nr" id="semana">${tab(['Veículo',...W.map(([i,f])=>i+' a '+f),'Total'],por.length?[...por.map(([id,t])=>[`<b>${esc(rot(id))}</b>`,...tot(a.filter(x=>x.veiculo===id)).map(num),`<b>${num(t)}</b>`]),['<b>Total</b>',...w.map(n=>`<b>${num(n)}</b>`),`<b>${num(sum(a))}</b>`]]:[],'Sem abastecimentos no mês.')}</div>`)},
@@ -130,7 +130,7 @@ document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target
  if('auth' in f.dataset){try{await auth(o)}catch(x){toast(typeof x==='string'?x:'Erro do banco: '+(x?.message||x?.code||JSON.stringify(x)))}finally{btn.disabled=false}return}
  try{await carregar();if(f.dataset.cfg){const t=f.dataset.cfg,c={id:key(t),inicial:+o.inicial,cap:+o.cap,min:+o.min};const er=c.min>c.cap?'O limite mínimo não pode passar da capacidade.':valida(t,D.compras,D.abast,c);if(er)return toast(er);await put('config',c);await audit('Configuração de '+t,desc(c));document.activeElement.blur();abre='';draw();toast('Tanque salvo.')}
  else{const col={1:'abast',3:'compras',4:'veiculos'}[pg],n={...o,id:ed?.id||uid()},old=ed;if(col!=='veiculos'){n.comb=S;n.por=old?.por||me.nome}
-  if(col==='veiculos'){n.placa=n.placa.toUpperCase();if(D.veiculos.some(v=>n.placa&&v.id!==n.id&&v.placa===n.placa))return toast('Essa placa já está cadastrada.')}
+  if(col==='veiculos'){n.placa=n.placa.toUpperCase();if(D.veiculos.some(v=>n.placa&&v.status!=='Excluído'&&v.id!==n.id&&v.placa===n.placa))return toast('Essa placa já está cadastrada.')}
   else{n.litros=+n.litros;if(!(n.litros>0))return toast('A quantidade precisa ser maior que zero.');if(!+cfg(n.comb).cap)return toast(`Defina o tanque de ${n.comb} em Configurações.`);
    if(col==='abast'){const v=veic(n.veiculo);if(!old&&n.litros>saldo(n.comb))return toast('Quantidade maior que o disponível: '+L(saldo(n.comb)))}
    for(const t of new Set([n.comb,old?.comb].filter(Boolean))){const list=[...D[col].filter(x=>x.id!==n.id),n];const er=valida(t,col==='compras'?list:D.compras,col==='abast'?list:D.abast);if(er)return toast(er)}}
@@ -145,13 +145,20 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  if(a==='copiar'){const t=[...document.querySelectorAll('#semana tr')].map(r=>[...r.cells].map(c=>c.textContent).join('\t')).join('\n');try{await navigator.clipboard.writeText(t);toast('Tabela copiada.')}catch(x){toast('Não foi possível copiar. Use Exportar Excel.')}return}
  if(a==='sair'){await SB.auth.signOut();uidAtual=me=null;D.usuarios=[];return tela()}
  if(a==='ativa'||a==='papel'){const u=D.usuarios.find(u=>u.id===id);try{await put('usuarios',a==='ativa'?{...u,ativo:!u.ativo}:{...u,papel:u.papel==='Administrador'?'Operador':'Administrador'});await audit('Usuário alterado',u.nome);draw()}catch(x){toast('Não foi possível salvar.')}}
+ if(a==='delv'){if(b.textContent!=='Confirmar exclusão'){b.textContent='Confirmar exclusão';return}
+  try{await carregar();const v=D.veiculos.find(v=>v.id===id);if(!v)return draw();
+   if(D.abast.some(x=>x.veiculo===id))await put('veiculos',{...v,status:'Excluído'});else await del('veiculos',id);
+   await audit('Veículo excluído',rot(id)==='?'?v.nome:rot(id));ed=null;draw();toast('Veículo excluído.')}catch(x){toast('Não foi possível excluir.')}return}
  if(a==='per'){flt.per=id;return draw()}
  if(a==='cancel'){ed=null;abre='';draw()}
  if(a==='edit'){ed=D[{1:'abast',3:'compras',4:'veiculos'}[pg]||'abast'].find(x=>x.id===id);draw();scrollTo(0,0)}
  if(a==='hist'){pg=1;flt={q:id,per:'tudo'};ed=null;abre='';draw()}
- if(a==='del'){if(b.textContent!=='Confirmar estorno'){b.textContent='Confirmar estorno';return}
+ if(a==='del'){const conf=c==='veiculos'?'Confirmar exclusão':'Confirmar estorno';if(b.textContent!==conf){b.textContent=conf;return}
   try{await carregar()}catch(x){return toast('Sem conexão com o banco de dados.')}
-  const o=D[c].find(x=>x.id===id);if(!o)return draw();const list=D[c].filter(x=>x.id!==id),er=valida(o.comb,c==='compras'?list:D.compras,c==='abast'?list:D.abast);if(er)return toast(er);
+  const o=D[c].find(x=>x.id===id);if(!o)return draw();
+  if(c==='veiculos'){if(D.abast.some(x=>x.veiculo===id))return toast('Este veículo tem abastecimentos e não pode ser excluído. Toque em Editar e mude o status para Inativo.');
+   try{await del(c,id);await audit('Exclusão em veiculos',desc(o));ed=null;draw();toast('Veículo excluído.')}catch(x){toast('Não foi possível excluir.')}return}
+  const list=D[c].filter(x=>x.id!==id),er=valida(o.comb,c==='compras'?list:D.compras,c==='abast'?list:D.abast);if(er)return toast(er);
   try{await del(c,id);await audit('Exclusão em '+c,desc(o));ed=null;draw();toast('Registro excluído.')}catch(x){toast('Não foi possível excluir.')}}
  if(a==='pdf'||a==='xls'){const rows=fr().map(la);try{let data,filename='abastecimentos.'+(a==='pdf'?'pdf':'xlsx');
    if(a==='pdf'){const d=new jspdf.jsPDF({orientation:'landscape'});d.text('Relatório de abastecimentos – total '+L(sum(fr())),14,14);d.autoTable({head:[HA],body:rows,startY:20,styles:{fontSize:8}});data=d.output('blob')}
