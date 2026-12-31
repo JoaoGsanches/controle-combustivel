@@ -127,7 +127,7 @@ function draw(){me=D.usuarios.find(u=>u.id===uidAtual&&u.ativo)||null;if(!me)ret
 document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target,o=Object.fromEntries([...new FormData(f)].map(([k,v])=>[k,v.trim()]));
  if(f.querySelector('[required]')&&[...f.querySelectorAll('[required]')].some(i=>!i.value.trim()))return toast('Preencha os campos obrigatórios.');
  const btn=f.querySelector('.b');btn.disabled=true;
- if('auth' in f.dataset){try{await auth(o)}catch(x){toast(typeof x==='string'?x:'Sem conexão com o banco de dados.')}finally{btn.disabled=false}return}
+ if('auth' in f.dataset){try{await auth(o)}catch(x){toast(typeof x==='string'?x:'Erro do banco: '+(x?.message||x?.code||JSON.stringify(x)))}finally{btn.disabled=false}return}
  try{await carregar();if(f.dataset.cfg){const t=f.dataset.cfg,c={id:key(t),inicial:+o.inicial,cap:+o.cap,min:+o.min};const er=c.min>c.cap?'O limite mínimo não pode passar da capacidade.':valida(t,D.compras,D.abast,c);if(er)return toast(er);await put('config',c);await audit('Configuração de '+t,desc(c));document.activeElement.blur();abre='';draw();toast('Tanque salvo.')}
  else{const col={1:'abast',3:'compras',4:'veiculos'}[pg],n={...o,id:ed?.id||uid()},old=ed;if(col!=='veiculos'){n.comb=S;n.por=old?.por||me.nome}
   if(col==='veiculos'){n.placa=n.placa.toUpperCase();if(D.veiculos.some(v=>n.placa&&v.id!==n.id&&v.placa===n.placa))return toast('Essa placa já está cadastrada.')}
@@ -161,5 +161,5 @@ document.addEventListener('change',e=>{const n=e.target.dataset.f;if(n){flt[n]=e
 
 // atualiza ao voltar para a tela, sem apagar o que está sendo digitado
 document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&me&&!abre&&!ed){try{await carregar();draw()}catch(e){}}});
-(async()=>{try{const{data}=await SB.auth.getSession();if(data.session)await entrar(data.session.user.id);else tela()}catch(e){tela();toast('Sem conexão com o banco de dados.')}})();
+(async()=>{try{const{data}=await SB.auth.getSession();if(data.session)await entrar(data.session.user.id);else tela()}catch(e){tela();toast('Erro do banco: '+(e?.message||JSON.stringify(e)))}})();
 </script></body></html>
