@@ -47,7 +47,7 @@ const saldo=f=>+(+cfg(f).inicial+movs(f).reduce((t,m)=>t+m.q,0)).toFixed(2);
 function valida(f,compras,abast,c=cfg(f)){let s=+c.inicial;if(s<0||s>+c.cap)return 'Estoque inicial deve ficar entre 0 e a capacidade do tanque.';
  for(const m of movs(f,compras,abast)){s=+(s+m.q).toFixed(2);if(s<0)return `Estoque de ${f} insuficiente em ${dt(m.d)}: faltariam ${L(-s)}.`;if(s>+c.cap)return `A capacidade do tanque de ${f} seria ultrapassada em ${dt(m.d)}. Ajuste em Configurações ou corrija a quantidade.`}}
 
-const SB=window.supabase.createClient('https://hzdebfromfbchiqblews.supabase.co','sb_publishable_TBrtDNYMItAFPOsoAZoMyg_2JDYza16');
+const SB=window.supabase.createClient('https://hzdebfromfbchiqblews.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh6ZGViZnJvbWZiY2hpcWJsZXdzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg2NjE5MDcsImV4cCI6MjExNDIzNzkwN30.MAMV1-KVL4naK-J3Cm6PBhAEitPVIH1uGI-ba2JJmqQ');
 const TAB={veiculos:'veiculos',abast:'abastecimentos',compras:'reposicoes',config:'tanque',usuarios:'perfis',log:'log'};
 const COLS={veiculos:['id','nome','tipo','placa','modelo','status'],abast:['id','data','veiculo_id','motorista','litros','km','obs','comb','por'],compras:['id','data','litros','nota','obs','por'],config:['cap','inicial','min'],usuarios:['nome','papel','ativo'],log:['id','data','acao','det','por']};
 let uidAtual=null;
